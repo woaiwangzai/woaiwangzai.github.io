@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>英语四六级备考平台</title>
+    <!-- 国内稳定ECharts CDN -->
+    <script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
+    <style>
+        /* 全局样式初始化 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html {
+            scroll-behavior: smooth;
+        }
+        html, body {
+            height: 100%;
+            font-family: "Microsoft Yahei", "PingFang SC", sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f5f7fa;
+            overflow-x: hidden;
+        }
+        ul, ol {
+            list-style: none;
+        }
+        a {
+            text-decoration: none;
+            color: inherit;
+        }
+        img {
+            max-width: 100%;
+            display: block;
+        }
+        .container {
+            width: 95%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 15px;
+        }
+
+        /* 遮罩层：纯白背景，遮挡原有内容 */
+        .mask {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #ffffff;
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 选择弹窗样式：放大、居中 */
+        .select-box {
+            text-align: center;
+            padding: 60px 80px;
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        .select-box h2 {
+            font-size: 28px;
+            margin-bottom: 40px;
+            color: #333;
+        }
+        .select-box .btn-group {
+            display: flex;
+            gap: 30px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .select-box button {
+            font-size: 22px;
+            padding: 18px 45px;
+            border: none;
+            border-radius: 8px;
+            background: #667eea;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .select-box button:hover {
+            background: #5568d3;
+            transform: scale(1.05);
+        }
+
+        /* 倒计时样式 */
+        .countdown-wrapper {
+            width: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            padding: 30px 15px;
+            text-align: center;
+            transition: all 1.5s cubic-bezier(0.2, 1, 0.2, 1);
+            position: relative;
+            z-index: 9999;
+        }
+        .countdown-wrapper.full-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+        }
+
+        .countdown-title {
+            font-size: clamp(18px, 4vw, 24px);
+            margin-bottom: 15px;
+            font-weight: 300;
+        }
+        .countdown-clock {
+            font-size: clamp(36px, 10vw, 72px);
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            word-break: break-all;
+        }
+        .countdown-label {
+            font-size: clamp(14px, 3vw, 18px);
+            margin-top: 10px;
+            opacity: 0.9;
+        }
+
+        /* 切换考试按钮 */
+        .switch-btn {
+            margin-top: 20px;
+            padding: 8px 20px;
+            border: 1px solid #fff;
+            background: transparent;
+            color: #fff;
+            font-size: 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .switch-btn:hover {
+            background: #fff;
+            color: #667eea;
+        }
+
+        /* CET图片漂浮动画 */
+        .cet-img {
+            width: 80px;
+            height: 80px;
+            object-fit: contain;
+            animation: cetFloat 3s ease-in-out infinite;
+            float: left;
+        }
+        @keyframes cetFloat {
+            0% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(3deg); }
+            100% { transform: translateY(0) rotate(0deg); }
+        }
+
+        .countdown-body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            overflow: hidden;
+        }
+
+        /* 导航栏 */
+        .navbar {
+            width: 100%;
+            background-color: #fff;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 999;
+        }
+        .navbar .container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: auto;
+            min-height: 60px;
+            flex-wrap: wrap;
+            padding: 10px 15px;
+        }
+        .navbar-logo {
+            font-size: clamp(18px, 4vw, 22px);
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 8px;
+        }
+        .navbar-menu {
+            display: flex;
+            gap: clamp(15px, 4vw, 35px);
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .navbar-menu li a {
+            font-size: clamp(14px, 2vw, 16px);
+            color: #555;
+            transition: color 0.3s ease;
+            padding: 5px 0;
+            position: relative;
+            white-space: nowrap;
+        }
+        .navbar-menu li a:hover {
+            color: #667eea;
+        }
+        .navbar-menu li a::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background-color: #667eea;
+            transition: width 0.3s ease;
+        }
+        .navbar-menu li a:hover::after {
+            width: 100%;
+        }
+
+        /* 主体内容 */
+        .main-content {
+            padding: clamp(20px, 5vw, 40px) 0;
+        }
+        .section-title {
+            font-size: clamp(20px, 5vw, 28px);
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 8px;
+        }
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: clamp(15px, 3vw, 25px);
+        }
+        section {
+            margin-top: clamp(20px, 4vw, 30px);
+            padding: 25px;
+            border-radius: 16px;
+        }
+
+        /* 每日学习计划 */
+        #time {
+            background: #f1fff4;
+            border-left: 5px solid #28a745;
+        }
+        .plan-box {
+            background: #fff;
+            padding: 25px;
+            border-radius: 12px;
+            line-height: 2;
+            font-size: 16px;
+            overflow: hidden;
+        }
+        .plan-box h3 {
+            color: #28a745;
+            margin-bottom: 15px;
+            font-size: 20px;
+        }
+        .plan-box p {
+            margin: 8px 0;
+            font-size: 15px;
+        }
+
+        /* 好书推荐 */
+        #books {
+            background: #f7f2ff;
+            border-left: 5px solid #9c27b0;
+        }
+        #books .section-title {
+            color: #7b1fa2;
+            border-bottom: 2px solid #ba68c8;
+        }
+        #books .card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(156,39,176,0.08);
+            transition: 0.3s;
+            cursor: pointer;
+            min-height: 140px;
+        }
+        #books .card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 8px 20px rgba(156,39,176,0.15);
+        }
+        #books .card h3 {
+            color: #7b1fa2;
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+        #books .card p {
+            color: #4a2c4a;
+            font-size: 15px;
+        }
+
+        /* 作文模板 */
+        #writing {
+            background: #fff0f6;
+            border-left: 5px solid #ff6b9d;
+            transition: all 0.4s ease;
+            overflow: hidden;
+        }
+        #writing:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(255,107,157,0.15);
+        }
+        .writing-box {
+            background: #fff;
+            padding: 25px;
+            border-radius: 12px;
+            line-height: 2;
+            transition: all 0.3s ease;
+        }
+        .writing-box h3 {
+            color: #ff6b9d;
+            margin-bottom: 15px;
+        }
+
+        /* 考试须知 */
+        #exam-info {
+            background: #fff8e1;
+            border-left: 5px solid #ffb74d;
+            transition: all 0.4s ease;
+        }
+        #exam-info:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(255,183,77,0.15);
+        }
+        .info-box {
+            background: #fff;
+            padding: 25px;
+            border-radius: 12px;
+            line-height: 2.2;
+            transition: all 0.3s ease;
+        }
+        .info-box h3 {
+            color: #ff9800;
+            margin-bottom: 15px;
+        }
+
+        /* ========== ECharts图表板块样式 ========== */
+        #chart-box {
+            background: #f0f4ff;
+            border-left: 5px solid #667eea;
+            transition: all 0.4s ease;
+        }
+        #chart-box:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(102,126,234,0.15);
+        }
+        .chart-wrap {
+            background: #fff;
+            padding: 20px;
+            border-radius: 12px;
+        }
+        /* 强制固定宽高，防止容器高度塌陷 */
+        #cet-chart {
+            width: 100%;
+            height: 420px;
+            border:1px solid #eee;
+        }
+
+        /* ========== 留言板块样式 ========== */
+        #message {
+            background: #f0f4ff;
+            border-left: 5px solid #667eea;
+            transition: all 0.4s ease;
+        }
+        #message:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(102,126,234,0.15);
+        }
+        .message-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+        .message-form {
+            background: #fff;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(102,126,234,0.08);
+        }
+        .form-item {
+            margin-bottom: 18px;
+        }
+        .form-item label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #444;
+        }
+        .form-item input,
+        .form-item textarea {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid #dde2f0;
+            border-radius: 8px;
+            font-size: 15px;
+            outline: none;
+            transition: border 0.3s;
+        }
+        .form-item input:focus,
+        .form-item textarea:focus {
+            border-color: #667eea;
+        }
+        .form-item textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+        .submit-msg {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .submit-msg:hover {
+            opacity: 0.9;
+            transform: scale(1.02);
+        }
+
+        .message-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .message-card {
+            background: #fff;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(102,126,234,0.06);
+            animation: animate__fadeInUp 0.6s;
+        }
+        .msg-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .msg-name {
+            font-weight: bold;
+            color: #667eea;
+            font-size: 16px;
+        }
+        .msg-time {
+            font-size: 13px;
+            color: #999;
+        }
+        .msg-content {
+            font-size: 15px;
+            color: #444;
+            line-height: 1.7;
+            margin-bottom: 10px;
+        }
+        .del-msg {
+            border: none;
+            background: #f2f4ff;
+            color: #e74c3c;
+            padding: 4px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: 0.2s;
+        }
+        .del-msg:hover {
+            background: #ffe9e9;
+        }
+        .empty-tip {
+            text-align: center;
+            padding: 40px 0;
+            color: #999;
+            font-size: 15px;
+        }
+
+        /* 页脚 */
+        .footer {
+            width: 100%;
+            background-color: #2d3748;
+            color: #a0aec0;
+            padding: clamp(20px, 4vw, 30px) 0;
+            text-align: center;
+            margin-top: clamp(40px, 6vw, 60px);
+            clear:both;
+        }
+
+        .animate__animated {
+            animation-duration: 1.2s !important;
+            animation-delay: 0.2s !important;
+        }
+
+        /* 响应式 */
+        @media (max-width: 576px) {
+            #cet-chart {
+                height: 300px;
+            }
+            .cet-img, #books .card {
+                float: none;
+            }
+            .countdown-wrapper {
+                padding: 20px 10px;
+            }
+            .cet-img {
+                width: 60px;
+                height: 60px;
+            }
+            .navbar .container {
+                justify-content: center;
+                text-align: center;
+            }
+            .navbar-menu {
+                gap: 12px;
+            }
+            section {
+                padding: 18px;
+                margin-top: 20px;
+            }
+            .plan-box, .writing-box, .info-box, .message-form, .chart-wrap {
+                padding: 18px;
+            }
+            .switch-btn {
+                padding: 6px 16px;
+                font-size: 14px;
+            }
+            .select-box {
+                padding: 40px 30px;
+            }
+            .select-box h2 {
+                font-size: 22px;
+                margin-bottom: 25px;
+            }
+            .select-box button {
+                font-size: 18px;
+                padding: 14px 30px;
+            }
+            .select-box .btn-group {
+                gap: 20px;
+            }
+        }
+
+        @media (min-width: 577px) and (max-width: 992px) {
+            .card-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            section {
+                padding: 22px;
+            }
+        }
+
+        @media (min-width: 1200px) {
+            .container {
+                max-width: 1100px;
+            }
+            .card-grid {
+                gap: 30px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 全屏纯白遮罩 + 居中放大选择框 -->
+    <div class="mask" id="mask">
+        <div class="select-box">
+            <h2>请选择考试类型</h2>
+            <div class="btn-group">
+                <button data-val="1">英语四级</button>
+                <button data-val="2">英语六级</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 倒计时区域 -->
+    <div class="countdown-wrapper animate__animated animate__fadeInDown">
+        <div class="container">
+            <div class="countdown-title">我的学习目标倒计时</div>
+            <div class="countdown-body">
+                <img 
+                    src="https://ts2.tc.mm.bing.net/th/id/OIP-C.nh0IwXtxVsErNWXoOL8NMgHaHa?rs=1&pid=ImgDetMain&o=7&rm=3" 
+                    alt="CET标志" 
+                    class="cet-img"
+                >
+                <div>
+                    <div class="countdown-clock" id="countdown">00天 00:00:00</div>
+                    <div class="countdown-label" id="examText">距离目标完成还剩</div>
+                </div>
+            </div>
+            <button class="switch-btn" id="switchExamBtn">切换考试</button>
+        </div>
+    </div>
+
+    <!-- 导航栏 -->
+    <nav class="navbar animate__animated animate__fadeInLeft">
+        <div class="container">
+            <div class="navbar-logo">四六级备考平台</div>
+            <ul class="navbar-menu">
+                <li><a href="#time">每日学习计划</a></li>
+                <li><a href="#books">好书推荐</a></li>
+                <li><a href="#writing">作文模板</a></li>
+                <li><a href="#exam-info">考试须知</a></li>
+                <li><a href="#chart-box">河北报考数据图表</a></li>
+                <li><a href="#message">留言交流区</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- 主体内容 -->
+    <main class="main-content">
+        <div class="container">
+            <section id="time" class="animate__animated animate__fadeInRight">
+                <h2 class="section-title">每日学习计划</h2>
+                <div id="dailyPlan" class="plan-box"></div>
+            </section>
+
+            <section id="books" class="animate__animated animate__zoomIn">
+                <h2 class="section-title">好书推荐</h2>
+                <div class="card-grid" id="bookCards"></div>
+            </section>
+
+            <section id="writing" class="animate__animated animate__fadeInUp">
+                <h2 class="section-title" id="writingTitle">四级作文万能模板</h2>
+                <div class="writing-box" id="writingContent"></div>
+            </section>
+
+            <section id="exam-info" class="animate__animated animate__fadeInUp">
+                <h2 class="section-title" id="infoTitle">四级考试须知</h2>
+                <div class="info-box" id="infoContent"></div>
+            </section>
+
+            <!-- ECharts图表板块：留言上方 -->
+            <section id="chart-box" class="animate__animated animate__fadeInUp">
+                <h2 class="section-title">河北省近四年四六级报考人数变化趋势</h2>
+                <div class="chart-wrap">
+                    <div id="cet-chart"></div>
+                </div>
+            </section>
+
+            <!-- 留言交流区 -->
+            <section id="message" class="animate__animated animate__fadeInUp">
+                <h2 class="section-title">留言交流区</h2>
+                <div class="message-wrap">
+                    <form class="message-form" id="msgForm">
+                        <div class="form-item">
+                            <label>你的昵称</label>
+                            <input type="text" id="nickname" placeholder="请输入昵称">
+                        </div>
+                        <div class="form-item">
+                            <label>留言内容</label>
+                            <textarea id="msgText" placeholder="分享备考心得、提问交流..."></textarea>
+                        </div>
+                        <button type="submit" class="submit-msg">提交留言</button>
+                    </form>
+                    <div class="message-list" id="msgList"></div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="footer animate__animated animate__fadeIn">
+        <div class="container">
+            <p>&copy; 2026 英语四六级备考平台 | 祝大家一次上岸</p>
+        </div>
+    </footer>
+
+    <script>
+        let targetDate = null;
+        let examName = "";
+        let timerInterval = null;
+        let myChart = null;
+        const countdownBox = document.querySelector('.countdown-wrapper');
+        const switchBtn = document.getElementById('switchExamBtn');
+        const mask = document.getElementById('mask');
+        const selectBtns = document.querySelectorAll('.select-box button');
+
+        const examData = {
+            1: {
+                name: "英语四级考试",
+                time: "2026-06-14T09:00:00",
+                plan: `
+                    <h3>📚 英语四级 每日学习计划</h3>
+                    <p>✅ 早上：背诵30个四级高频单词 + 10个短语</p>
+                    <p>✅ 上午：完成2篇仔细阅读 + 查生词、整理错题</p>
+                    <p>✅ 下午：听力练习30分钟（短篇新闻+长对话）</p>
+                    <p>✅ 晚上：背诵1篇作文模板 + 翻译练习1段</p>
+                    <p>✅ 睡前：复习当天单词，总结今日学习内容</p>
+                `,
+                books: [
+                    { title: "四级词汇闪过", desc: "按真题考频排序，快速掌握四级核心高频词汇", link: "https://zhuanlan.zhihu.com/p/691776817" },
+                    { title: "四级真题详解", desc: "历年四级真题逐题精讲，掌握命题规律与答题技巧", link: "https://pastpapers.cn/cet-4" },
+                    { title: "四级听力专项训练", desc: "听力答题技巧+高频场景词汇，提升正确率", link: "https://www.ximalaya.com/creation/42839551" }
+                ],
+                writingTitle: "四级作文万能模板",
+                writing: `
+                    <h3>📝 四级现象解释类作文万能模板</h3>
+                    <p><strong>第一段：描述现象</strong></p>
+                    <p>Nowadays, there is a widespread phenomenon that ...(现象描述). More and more people pay attention to it, which has aroused wide concern among the public.</p>
+                    <p><strong>第二段：分析原因</strong></p>
+                    <p>The reasons for this phenomenon are as follows. Firstly, ...(原因一). Secondly, ...(原因二). Finally, ...(原因三).</p>
+                    <p><strong>第三段：总结观点</strong></p>
+                    <p>In conclusion, we should take correct measures to ...(建议). Only in this way can we have a better future.</p>
+                    <br>
+                    <h3>✨ 四级必背加分句型</h3>
+                    <p>1. It is important for us to...</p>
+                    <p>2. There is no doubt that...</p>
+                    <p>3. As far as I am concerned...</p>
+                `,
+                infoTitle: "四级考试须知",
+                examInfo: `
+                    <h3>📢 四级考生必看：考试注意事项</h3>
+                    <p>✅ 考试时间：每年6月、12月各一次，上午9:00-11:20</p>
+                    <p>✅ 必须携带：准考证、身份证、学生证三证齐全</p>
+                    <p>✅ 必备工具：2B铅笔、黑色签字笔、橡皮、调频耳机</p>
+                    <p>✅ 迟到禁止入场：开考后15分钟禁止进入考场</p>
+                    <p>✅ 听力流程：耳机提前试音，听力结束立即收答题卡</p>
+                    <p>✅ 答题规范：作文必须用黑色签字笔，填涂答题卡用2B铅笔</p>
+                    <p>✅ 分数构成：总分710分，425分通过</p>
+                    <p>✅ 严禁作弊：违规将取消成绩并记入诚信档案</p>
+                `
+            },
+            2: {
+                name: "英语六级考试",
+                time: "2026-06-14T15:00:00",
+                plan: `
+                    <h3>📚 英语六级 每日学习计划</h3>
+                    <p>✅ 早上：背诵40个六级高频词汇 + 真题例句</p>
+                    <p>✅ 上午：完成1套仔细阅读 + 1篇长篇阅读</p>
+                    <p>✅ 下午：听力训练40分钟（讲座+讲话/长对话）</p>
+                    <p>✅ 晚上：翻译练习1篇（中国文化/社会类）+ 作文仿写</p>
+                    <p>✅ 睡前：复习生词，复盘错题，强化薄弱点</p>
+                `,
+                books: [
+                    { title: "六级词汇闪过", desc: "六级高频词汇+真题例句，高效记忆不费力", link: "https://xsc.ynau.edu.cn/Media/7/files/102_2022-04-28084239.pdf" },
+                    { title: "六级真题精析", desc: "六级历年真题详细解析，吃透考点轻松备考", link: "https://pastpapers.cn/cet-6" },
+                    { title: "六级翻译专项突破", desc: "中国文化/社会类翻译素材，直击考点", link: "https://www.doc88.com/p-37437998396414.html" }
+                ],
+                writingTitle: "六级作文万能模板",
+                writing: `
+                    <h3>📝 六级观点类作文万能模板</h3>
+                    <p>Nowadays, the issue of ... has aroused heated discussion among people. Different people hold different views on this matter.</p>
+                    <p>Some people think that ... However, others argue that ... From my perspective, I am in favor of the latter view.</p>
+                    <p>Taking all factors into consideration, we can draw a conclusion that ... It is high time that we took action to ...</p>
+                    <br>
+                    <h3>✨ 六级高分进阶句型</h3>
+                    <p>1. With the rapid development of society...</p>
+                    <p>2. From my point of view, ...</p>
+                    <p>3. Not only...but also...</p>
+                    <p>4. It plays an increasingly important role in...</p>
+                `,
+                infoTitle: "六级考试须知",
+                examInfo: `
+                    <h3>📢 六级考生必看：考试注意事项</h3>
+                    <p>✅ 考试时间：每年6月、12月各一次，下午15:00-17:25</p>
+                    <p>✅ 必须携带：准考证、身份证、学生证三证齐全</p>
+                    <p>✅ 必备工具：2B铅笔、黑色签字笔、橡皮、调频耳机</p>
+                    <p>✅ 迟到禁止入场：开考后15分钟禁止进入考场</p>
+                    <p>✅ 听力流程：听力结束即刻回收答题卡，切勿拖延</p>
+                    <p>✅ 答题规范：主观题黑色签字笔作答，客观题2B铅笔填涂</p>
+                    <p>✅ 分数构成：总分710分，425分视为合格通过</p>
+                    <p>✅ 严禁作弊：违纪作弊将取消成绩并记入个人诚信档案</p>
+                `
+            }
+        };
+
+        function initExam(choice) {
+            if(timerInterval) clearInterval(timerInterval);
+            const exam = examData[choice];
+            examName = exam.name;
+            targetDate = new Date(exam.time).getTime();
+
+            document.getElementById("examText").innerText = `距离${examName}还剩`;
+            document.getElementById("dailyPlan").innerHTML = exam.plan;
+            renderBooks(exam.books);
+            document.getElementById("writingTitle").innerText = exam.writingTitle;
+            document.getElementById("writingContent").innerHTML = exam.writing;
+            document.getElementById("infoTitle").innerText = exam.infoTitle;
+            document.getElementById("infoContent").innerHTML = exam.examInfo;
+
+            countdownBox.classList.add('full-screen');
+            setTimeout(() => {
+                countdownBox.classList.remove('full-screen');
+            }, 1200);
+
+            updateCountdown();
+            timerInterval = setInterval(updateCountdown, 1000);
+        }
+
+        function renderBooks(books) {
+            let html = "";
+            books.forEach(item => {
+                if(item.link){
+                    html += `<a href="${item.link}" target="_blank"><div class="card"><h3>${item.title}</h3><p>${item.desc}</p></div></a>`;
+                }else{
+                    html += `<div class="card"><h3>${item.title}</h3><p>${item.desc}</p></div>`;
+                }
+            });
+            document.getElementById("bookCards").innerHTML = html;
+        }
+
+        function updateCountdown() {
+            if (!targetDate) return;
+            const now = new Date().getTime();
+            const diff = targetDate - now;
+
+            if (diff <= 0) {
+                document.getElementById('countdown').textContent = '考试已开始！';
+                return;
+            }
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+            document.getElementById('countdown').textContent =
+                `${days}天 ${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        selectBtns.forEach(btn => {
+            btn.addEventListener('click', function(){
+                const val = this.dataset.val;
+                mask.style.display = 'none';
+                initExam(val);
+            });
+        });
+
+        switchBtn.addEventListener('click', function(){
+            mask.style.display = 'flex';
+        });
+
+
+        // ===================== 留言板JS逻辑 =====================
+        const msgForm = document.getElementById('msgForm');
+        const nicknameInput = document.getElementById('nickname');
+        const msgTextInput = document.getElementById('msgText');
+        const msgList = document.getElementById('msgList');
+        const STORAGE_KEY = "cet_message_list";
+
+        function getMessageList() {
+            const data = localStorage.getItem(STORAGE_KEY);
+            return data ? JSON.parse(data) : [];
+        }
+        function saveMessageList(list) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+        }
+        function formatTime(timestamp) {
+            const d = new Date(timestamp);
+            const year = d.getFullYear();
+            const mon = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            const h = String(d.getHours()).padStart(2, '0');
+            const m = String(d.getMinutes()).padStart(2, '0');
+            return `${year}-${mon}-${day} ${h}:${m}`;
+        }
+        function renderMessage() {
+            const list = getMessageList();
+            if(list.length === 0) {
+                msgList.innerHTML = `<div class="empty-tip">暂无留言，快来发表第一条备考交流吧！</div>`;
+                return;
+            }
+            let html = "";
+            list.reverse().forEach((item, index) => {
+                html += `
+                    <div class="message-card">
+                        <div class="msg-head">
+                            <span class="msg-name">${item.name}</span>
+                            <span class="msg-time">${formatTime(item.time)}</span>
+                        </div>
+                        <div class="msg-content">${item.content}</div>
+                        <button class="del-msg" data-index="${list.length - 1 - index}">删除</button>
+                    </div>
+                `;
+            });
+            msgList.innerHTML = html;
+            document.querySelectorAll('.del-msg').forEach(btn => {
+                btn.onclick = function() {
+                    const idx = Number(this.dataset.index);
+                    const allMsg = getMessageList();
+                    allMsg.splice(idx, 1);
+                    saveMessageList(allMsg);
+                    renderMessage();
+                }
+            })
+        }
+        msgForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const name = nicknameInput.value.trim();
+            const content = msgTextInput.value.trim();
+            if(!name) {
+                alert("请输入昵称！");
+                return;
+            }
+            if(!content) {
+                alert("请输入留言内容！");
+                return;
+            }
+            const newMsg = {
+                name,
+                content,
+                time: Date.now()
+            };
+            const msgArr = getMessageList();
+            msgArr.push(newMsg);
+            saveMessageList(msgArr);
+            nicknameInput.value = "";
+            msgTextInput.value = "";
+            renderMessage();
+        })
+
+
+        // ===================== ECharts 图表初始化（河北四年四六级数据） =====================
+        document.addEventListener('DOMContentLoaded', function() {
+            // 先渲染留言
+            renderMessage();
+
+            // 判断echarts是否加载成功
+            if(typeof echarts === "undefined"){
+                alert("ECharts图表库加载失败，请检查网络，刷新页面重试！");
+                return;
+            }
+
+            const chartDom = document.getElementById('cet-chart');
+            if(myChart) myChart.dispose();
+            myChart = echarts.init(chartDom);
+
+            // 河北省2022-2024四六级模拟报考数据（单位：万人）
+            const option = {
+                title: {
+                    text: '河北省2022-2025四六级报考人数统计',
+                    left: 'center',
+                    textStyle: { color: '#333' }
+                },
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: '{b}年<br/>{a0}: {c0}万人<br/>{a1}: {c1}万人'
+                },
+                legend: {
+                    data: ['河北四级报考人数', '河北六级报考人数'],
+                    top: 'bottom'
+                },
+                xAxis: {
+                    type: 'category',
+                    data: ['2022', '2023', '2024', '2025']
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '报考人数（万人）'
+                },
+                series: [
+                    {
+                        name: '河北四级报考人数',
+                        type: 'line',
+                        smooth: true,
+                        data: [68.2, 73.5, 77.1, 81.6],
+                        itemStyle: { color: '#667eea' },
+                        areaStyle: { color: 'rgba(102,126,234,0.1)' }
+                    },
+                    {
+                        name: '河北六级报考人数',
+                        type: 'line',
+                        smooth: true,
+                        data: [26.7, 30.2, 33.8, 37.5],
+                        itemStyle: { color: '#764ba2' },
+                        areaStyle: { color: 'rgba(118,75,162,0.1)' }
+                    }
+                ]
+            };
+            myChart.setOption(option);
+
+            window.addEventListener('resize', ()=>{
+                if(myChart) myChart.resize();
+            })
+        })
+    </script>
+</body>
+</html>
